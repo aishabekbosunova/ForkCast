@@ -4,7 +4,7 @@ import '../../domain/models/meal.dart';
 import '../../domain/models/shopping_item.dart';
 import '../db/app_database.dart';
 import '../db/row_mappers.dart';
-import 'favorites_repository.dart' show UndoAction;
+import '../../domain/models/undo_action.dart';
 
 class ShoppingRepository {
   ShoppingRepository({required this._db, required this._clock});

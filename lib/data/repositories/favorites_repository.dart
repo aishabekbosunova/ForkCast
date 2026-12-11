@@ -1,9 +1,9 @@
 import '../../domain/models/favorite.dart';
+import '../../domain/models/undo_action.dart';
+
+export '../../domain/models/undo_action.dart';
 import '../db/app_database.dart';
 import '../db/row_mappers.dart';
-
-/// Undoes the last destructive action (used by "Undo" SnackBars).
-typedef UndoAction = Future<void> Function();
 
 class FavoritesRepository {
   FavoritesRepository({required this._db, required this._clock});
