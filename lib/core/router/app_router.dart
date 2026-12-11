@@ -1,0 +1,132 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../ui/favorites/favorites_screen.dart';
+import '../../ui/home/home_screen.dart';
+import '../../ui/meal_detail/meal_detail_screen.dart';
+import '../../ui/meal_list/meal_list_screen.dart';
+import '../../ui/review/review_form_screen.dart';
+import '../../ui/search/search_screen.dart';
+import '../../ui/settings/settings_screen.dart';
+import '../../ui/shell/app_shell.dart';
+import '../../ui/shopping/shopping_item_form_screen.dart';
+import '../../ui/shopping/shopping_screen.dart';
+
+/// All locations of the app in one place, so no screen builds a path by hand.
+abstract final class Routes {
+  static const home = '/home';
+  static const search = '/search';
+  static const favorites = '/favorites';
+  static const shopping = '/shopping';
+  static const settings = '/settings';
+  static const newShoppingItem = '/shopping/edit';
+
+  /// [type] is `category` or `area`.
+  static String mealList(String type, String value) =>
+      '/home/list/$type/${Uri.encodeComponent(value)}';
+
+  static String meal(String id) => '/meal/$id';
+
+  static String review(String mealId) => '/meal/$mealId/review';
+
+  static String editShoppingItem(int id) => '/shopping/edit/$id';
+}
+
+/// The root navigator. Recipe, review and settings open above the tabs.
+final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// The router is a provider, so the notification handler can navigate and
+/// tests can replace it.
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: Routes.home,
+    routes: [
+      // Four bottom tabs; each keeps its own stack (indexedStack).
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'list/:type/:value',
+                    builder: (context, state) => MealListScreen(
+                      type: state.pathParameters['type']!,
+                      value: state.pathParameters['value']!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.search,
+                builder: (context, state) => const SearchScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.favorites,
+                builder: (context, state) => const FavoritesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.shopping,
+                builder: (context, state) => const ShoppingScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => const ShoppingItemFormScreen(),
+                    routes: [
+                      GoRoute(
+                        path: ':itemId',
+                        builder: (context, state) => ShoppingItemFormScreen(
+                          itemId: int.tryParse(state.pathParameters['itemId']!),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+      // Above the tabs: reachable from any tab and from a notification.
+      GoRoute(
+        path: '/meal/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            MealDetailScreen(mealId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'review',
+            parentNavigatorKey: rootNavigatorKey,
+            builder: (context, state) =>
+                ReviewFormScreen(mealId: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.settings,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});
