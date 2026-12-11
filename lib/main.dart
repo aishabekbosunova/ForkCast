@@ -2,12 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'data/repositories/settings_repository.dart';
+import 'di/factories.dart';
+import 'ui/settings/settings_notifier.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Read before the first frame, so the saved theme applies at once.
+  final settings = await SettingsRepository(createSettingsStorage()).load();
   runApp(
-    // Automatic retries are off: every screen shows its own error with a
-    // Retry button instead (core requirement 9).
-    ProviderScope(retry: (_, _) => null, child: const ForkcastApp()),
+    ProviderScope(
+      // Automatic retries are off: every screen shows its own error with a
+      // Retry button instead (core requirement 9).
+      retry: (_, _) => null,
+      overrides: [initialSettingsProvider.overrideWithValue(settings)],
+      child: const ForkcastApp(),
+    ),
   );
 }

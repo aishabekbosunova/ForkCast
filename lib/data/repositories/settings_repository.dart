@@ -11,6 +11,14 @@ class SettingsRepository {
   static const dailyMealEnabledKey = 'daily_meal_enabled';
   static const wifiOnlyKey = 'wifi_only';
 
+  /// All settings at once; read in main() before the first frame, so the
+  /// app starts in the saved theme without a flash.
+  Future<AppSettings> load() async => AppSettings(
+    themeMode: await themeMode(),
+    dailyMealEnabled: await dailyMealEnabled(),
+    wifiOnly: await wifiOnly(),
+  );
+
   Future<AppThemeMode> themeMode() async =>
       AppThemeMode.parse(await _storage.getString(themeModeKey));
 
