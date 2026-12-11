@@ -6,6 +6,7 @@ import '../../core/error/app_failure.dart';
 import '../../core/state/offline_first.dart';
 import '../../di/providers.dart';
 import '../../domain/models/category.dart';
+import 'daily_meal_notifier.dart';
 
 /// What Home shows.
 class HomeData {
@@ -42,8 +43,9 @@ class HomeNotifier extends Notifier<OfflineFirstState<HomeData>> {
         s.cancel();
       }
     });
-    // Start after build returns; state cannot change during build.
-    Future.microtask(refresh);
+    // Start after build returns; state cannot change during build. The
+    // meal-of-the-day card starts its own load, so it is not repeated here.
+    Future.microtask(() => refresh(includeDailyMeal: false));
     return const OfflineFirstState.loading();
   }
 
@@ -59,10 +61,14 @@ class HomeNotifier extends Notifier<OfflineFirstState<HomeData>> {
     );
   }
 
-  /// Fetches categories and cuisines. Used by pull-to-refresh, Retry and the
-  /// app lifecycle (on return after 30 minutes).
-  Future<void> refresh() async {
+  /// Fetches categories and cuisines, and the meal of the day when today's
+  /// is missing. Used by pull-to-refresh, Retry and the app lifecycle (on
+  /// return after 30 minutes or on a new day).
+  Future<void> refresh({bool includeDailyMeal = true}) async {
     if (!ref.mounted) return;
+    if (includeDailyMeal) {
+      unawaited(ref.read(dailyMealNotifierProvider.notifier).refresh());
+    }
     _refresh = const RefreshRunning();
     _emit();
     final repository = ref.read(mealRepositoryProvider);

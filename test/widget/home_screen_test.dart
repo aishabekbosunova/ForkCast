@@ -17,6 +17,7 @@ void main() {
   testWidgets('1. Home shows a loading indicator, then categories', (
     tester,
   ) async {
+    usePhoneScreen(tester);
     await tester.runAsync(() async {
       await tester.pumpWidget(_home(FakeMealApi()));
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -41,6 +42,7 @@ void main() {
 
   testWidgets('2. With no cache and no network: error with Retry, '
       'and Retry reloads', (tester) async {
+    usePhoneScreen(tester);
     final api = FakeMealApi()
       ..error = DioException(
         requestOptions: RequestOptions(path: 'categories.php'),

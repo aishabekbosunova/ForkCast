@@ -26,3 +26,11 @@ Future<void> disposeApp(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(Duration.zero);
 }
+
+/// A Pixel 7-sized screen (412 x 915 dp) instead of the default 800 x 600.
+void usePhoneScreen(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(1080, 2400)
+    ..devicePixelRatio = 2.625;
+  addTearDown(tester.view.reset);
+}

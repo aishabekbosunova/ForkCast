@@ -9,7 +9,6 @@ import '../../core/widgets/empty_view.dart';
 import '../../core/widgets/meal_image.dart';
 import '../../domain/models/category.dart';
 import 'daily_meal_card.dart';
-import 'daily_meal_notifier.dart';
 import 'home_notifier.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -52,10 +51,7 @@ class HomeScreen extends ConsumerWidget {
           onAction: notifier.refresh,
         ),
         data: (data) => RefreshIndicator(
-          onRefresh: () => Future.wait([
-            notifier.refresh(),
-            ref.read(dailyMealNotifierProvider.notifier).refresh(),
-          ]),
+          onRefresh: notifier.refresh,
           child: CustomScrollView(
             slivers: [
               const SliverToBoxAdapter(child: DailyMealCard()),

@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -135,3 +136,47 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Opens a recipe from a notification so that Back leads to Home rather
+/// than closing the app (documentation section 3): first Home, then the
+/// recipe on top. The push waits for the frame that applies the `go`, so
+/// it builds on the new location.
+Future<void> openMealFromNotification(GoRouter router, String mealId) async {
+  router.go(Routes.home);
+  await SchedulerBinding.instance.endOfFrame;
+  router.push(Routes.meal(mealId));
+}
+
+/// Opens each notification tap once.
+///
+/// On a cold start flutter_local_notifications reports the same tap twice:
+/// to the tap callback and as the launch notification. The second report of
+/// the same meal within a few seconds is ignored. Navigation waits for a
+/// frame, because the callback can arrive before the app is on screen.
+class NotificationOpener {
+  NotificationOpener(this._router, {this._clock = DateTime.now});
+
+  final GoRouter Function() _router;
+  final DateTime Function() _clock;
+  String? _lastMealId;
+  DateTime? _lastAt;
+
+  static const _duplicateWindow = Duration(seconds: 5);
+
+  /// Returns false when the tap was a duplicate and nothing happens.
+  bool open(String mealId) {
+    final now = _clock();
+    final lastAt = _lastAt;
+    if (mealId == _lastMealId &&
+        lastAt != null &&
+        now.difference(lastAt) < _duplicateWindow) {
+      return false;
+    }
+    _lastMealId = mealId;
+    _lastAt = now;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) => openMealFromNotification(_router(), mealId))
+      ..ensureVisualUpdate();
+    return true;
+  }
+}

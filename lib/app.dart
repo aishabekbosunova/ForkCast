@@ -5,13 +5,38 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'domain/models/app_settings.dart';
 import 'ui/settings/settings_notifier.dart';
+import 'ui/shell/app_lifecycle_notifier.dart';
 
-/// Root widget: the themed app with the router.
-class ForkcastApp extends ConsumerWidget {
+/// Root widget: the themed app with the router. A StatefulWidget because it
+/// owns the AppLifecycleListener (created in initState, disposed in
+/// dispose); the decisions are made in [AppLifecycleNotifier].
+class ForkcastApp extends ConsumerStatefulWidget {
   const ForkcastApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ForkcastApp> createState() => _ForkcastAppState();
+}
+
+class _ForkcastAppState extends ConsumerState<ForkcastApp> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onPause: () => ref.read(appLifecycleProvider.notifier).onPaused(),
+      onResume: () => ref.read(appLifecycleProvider.notifier).onResumed(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(
       settingsNotifierProvider.select((s) => s.themeMode),
     );
