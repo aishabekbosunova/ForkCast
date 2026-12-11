@@ -159,10 +159,10 @@ So an uncached category opened in airplane mode shows "No connection" with Retry
 ### 4.9 Settings
 
 - Theme: "System" / "Light" / "Dark". Saved in `shared_preferences` and restored after restart.
-- "Meal of the day": a switch. Turning it on asks for notification permission and registers the periodic task; turning it off cancels it.
-- "Wi-Fi only": re-registers the task with the `NetworkType.unmetered` constraint.
-- "Refresh meal of the day now" button: a one-off WorkManager task. Needed for the demo, since the periodic task does not run on command.
-- A "Last updated: date, time" line from the `daily_meals` table — the visible result of the background task. Before the first run it reads "Not updated yet".
+- "Meal of the day": a switch. Turning it on asks for notification permission and registers the periodic task; turning it off cancels it. The screen only calls `SettingsNotifier`; the notifier calls the injected `NotificationService` and `BackgroundScheduler` (section 6).
+- "Wi-Fi only": re-registers the task with the `NetworkType.unmetered` constraint (`BackgroundScheduler.reschedule`).
+- "Refresh meal of the day now" button: a one-off WorkManager task (`BackgroundScheduler.runNow`). Needed for the demo, since the periodic task does not run on command.
+- A "Last updated: date, time" line from the `daily_meals` table, read through `MealRepository.watchLatestDailyMeal()` — the visible result of the background task. Before the first run it reads "Not updated yet".
 - "About": version and data source "Data: TheMealDB".
 
 ## 5. Data source: TheMealDB API
@@ -221,10 +221,11 @@ flowchart LR
 **Layer rules:**
 
 - UI (widgets) read providers with `ref.watch` and call Notifier methods with `ref.read(...notifier)`. Screen files have no imports of `dio`, `drift`, `shared_preferences` or the `data/` folder.
-- State holders (`Notifier`, `AsyncNotifier`, `StreamProvider`) hold screen state and call repositories.
+- State holders: every screen has its own `Notifier` or `AsyncNotifier` (for example `FavoritesNotifier` holds the selected filter chip and the list stream). `StreamProvider` is used only for small app-wide values that are not a screen's state, such as the unbought-items count for the tab badge. State holders call repositories and services, never `dio`, drift or plugins directly.
+- Platform services are injected too: `NotificationService` (wraps `flutter_local_notifications`: init, permission request, show, tapped-notification ids) and `BackgroundScheduler` (wraps `Workmanager`: register, re-register, cancel, run now). Widgets never call these plugins; `SettingsNotifier` calls the services, and tests replace them with fakes.
 - Repositories are the single source of truth. They decide where data comes from, map DTOs and database rows to domain models, and turn `dio` errors into `AppFailure`.
 - Data sources: `MealApi` (retrofit), `AppDatabase` (drift), `SettingsStorage` (shared_preferences).
-- DI: all dependencies are created in providers in `lib/di/providers.dart`: `dioProvider`, `mealApiProvider`, `databaseProvider`, `settingsStorageProvider`, `mealRepositoryProvider`, etc. Tests replace them with `ProviderScope(overrides: ...)`.
+- DI: all dependencies are created in providers in `lib/di/providers.dart`: `dioProvider`, `mealApiProvider`, `databaseProvider`, `settingsStorageProvider`, `mealRepositoryProvider`, `favoritesRepositoryProvider`, `shoppingRepositoryProvider`, `settingsRepositoryProvider`, `notificationServiceProvider`, `backgroundSchedulerProvider`. Tests replace them with `ProviderScope(overrides: ...)`.
 - The background task runs in a separate isolate and builds its own `AppDatabase` and `MealApi`, but uses the same `MealRepository` class as the app.
 
 **Folder structure (by layer):**
@@ -250,7 +251,7 @@ lib/
   di/
     providers.dart              # dependency graph
   ui/
-    shell/                      # shell with NavigationBar
+    shell/                      # shell with NavigationBar + app_lifecycle_notifier.dart
     home/                       # home_screen.dart + home_notifier.dart
     meal_list/
     search/
@@ -262,7 +263,8 @@ lib/
   background/
     callback_dispatcher.dart    # @pragma('vm:entry-point')
     daily_meal_task.dart
-    notification_service.dart
+    notification_service.dart   # NotificationService (injected via notificationServiceProvider)
+    background_scheduler.dart   # BackgroundScheduler (injected via backgroundSchedulerProvider)
 test/
   fixtures/  unit/  widget/
 integration_test/
@@ -347,10 +349,11 @@ There is one WorkManager task — Meal of the day. It both updates the database 
 - Cold start: `main()` reads `getNotificationAppLaunchDetails()` and passes the id to the router as the initial navigation.
 - In both cases: `go('/home')`, then `push('/meal/$id')` (see section 3, Back button).
 
-**App lifecycle (requirement 6).** `AppLifecycleListener` lives in the `State` of the root widget (created in `initState`, disposed in `dispose`):
+**App lifecycle (requirement 6).** The decision logic lives in a state holder, not in the widget:
 
-- `onResume`: if more than 30 minutes have passed since the last refresh or the date has changed, Home refreshes its data (new meal of the day and categories). It also re-checks the notification permission status (the user may have turned it on in system settings).
-- `onPause`: stores the time the app went to the background for the check above.
+- The root widget's `State` creates an `AppLifecycleListener` in `initState` and disposes it in `dispose`. Its callbacks contain one line each: `onResume: () => ref.read(appLifecycleProvider.notifier).onResumed()` and `onPause: () => ref.read(appLifecycleProvider.notifier).onPaused()`.
+- `AppLifecycleNotifier` (`lib/ui/shell/app_lifecycle_notifier.dart`) does the work. `onPaused()` stores the time the app went to the background. `onResumed()` checks whether more than 30 minutes have passed or the date has changed; if so it calls `HomeNotifier.refresh()` (new meal of the day and categories). It also asks `NotificationService` for the current permission status, so Settings updates if the user turned notifications on in system settings.
+- The 30-minute rule takes the current time from an injected `clockProvider`, so it is covered by a unit test (section 12).
 
 **Rotation:** state lives in providers and in widget `State` objects, which survive orientation changes. Checked manually on a form with typed text, on search and on the ingredient checkboxes.
 
@@ -412,12 +415,12 @@ All 13 items are covered. The requirements PDF does not list items 4 and 5 separ
 | 3 | Material 3, custom scheme, light and dark, colors from the theme | `ColorScheme.fromSeed` for both themes, colors only via `context.colors` | `lib/core/theme/app_theme.dart` |
 | 4 | Animation | `Hero`, `AnimatedContainer`, `AnimationController` | `lib/ui/meal_detail`, `lib/ui/shopping` |
 | 5 | Accessibility | `Semantics`, `tooltip`, 48 dp, large font | `lib/core/widgets`, screens |
-| 6 | Lifecycle: rotation and background | State in providers; `AppLifecycleListener` refreshes data on return | `lib/app.dart` |
+| 6 | Lifecycle: rotation and background | State in providers; `AppLifecycleListener` forwards events to `AppLifecycleNotifier`, which refreshes data on return | `lib/app.dart`, `lib/ui/shell/app_lifecycle_notifier.dart` |
 | 7 | State holder, no logic in UI | A `Notifier` / `AsyncNotifier` per screen | `lib/ui/*/*_notifier.dart` |
 | 8 | Tabs + route with argument + Back button | `StatefulShellRoute`, `/meal/:id`, `PopScope` | `lib/core/router/app_router.dart`, `lib/ui/shell` |
 | 9 | Loading / error with retry / empty | `AsyncStateView<T>` on every data screen | `lib/core/widgets/async_state_view.dart` |
 | 10 | REST via a Retrofit-style interface, typed JSON models | `MealApi` (retrofit) + DTOs with `json_serializable` | `lib/data/api` |
-| 11 | Repository + DI | 4 repositories, all dependencies via providers | `lib/data/repositories`, `lib/di/providers.dart` |
+| 11 | Repository + DI | 4 repositories and 2 platform services, all dependencies via providers | `lib/data/repositories`, `lib/di/providers.dart` |
 | 12 | drift (2+ tables, reactive query), key-value, airplane mode | 7 tables, `watch()`, `theme_mode` in `shared_preferences`, offline-first lists | `lib/data/db`, `lib/data/prefs` |
 | 13 | WorkManager + notification or DB write + Android 13+ permission | Meal of the day does both; `POST_NOTIFICATIONS` request | `lib/background` |
 
