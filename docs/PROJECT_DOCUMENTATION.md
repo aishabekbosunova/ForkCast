@@ -79,6 +79,17 @@ Routes with an argument: `/meal/:id`, `/meal/:id/review`, `/home/list/:type/:val
 
 Every screen that loads data shows four distinct states: loading, error with a Retry button, empty, and data. One shared widget, `AsyncStateView<T>`, takes an `AsyncValue<T>` and handles all of them.
 
+**Offline-first screens never show an empty state instead of an error.** A screen that reads from the database (Home, meal list, recipe) gets two inputs in its notifier: the drift `watch()` stream and the result of the last network refresh. The notifier turns them into one `AsyncValue` by these rules:
+
+| Rows in the database | Last refresh | What the screen shows |
+|---|---|---|
+| Not empty | Any | Data (if the refresh failed: plus the SnackBar "No connection — showing saved data") |
+| Empty | Still running | Loading |
+| Empty | Failed | Error with Retry (Retry calls the refresh again) |
+| Empty | Succeeded | Empty state |
+
+So an uncached category opened in airplane mode shows "No connection" with Retry, not "No meals in this category yet". This rule has its own unit test (section 12).
+
 ### 4.1 Home
 
 - Meal of the day card: large photo, name, category and cuisine. Data is read from the `daily_meals` table, which the background task fills. If there is no entry for today, the repository fetches a random meal itself and writes it to `daily_meals`. If that fetch fails (no network), the card shows the **most recent** `daily_meals` row with the label "From {date}" instead of an error. The card shows an error with Retry only when `daily_meals` is completely empty and the network is unavailable.
@@ -91,7 +102,8 @@ Every screen that loads data shows four distinct states: loading, error with a R
 
 - `GridView.builder` of meal cards (photo + name).
 - Offline-first: the list is read from drift via `watch()`; a refresh fetches from the API and upserts into the database.
-- Empty state: "No meals in this category yet".
+- Empty state: "No meals in this category yet" (only after a successful refresh that returned nothing).
+- Error state: "No connection" + Retry when nothing is cached and the refresh failed (rules at the start of section 4).
 - Tapping a card opens `/meal/:id` with a `Hero` animation of the photo.
 
 ### 4.3 Search
@@ -120,6 +132,7 @@ Every screen that loads data shows four distinct states: loading, error with a R
 - Validation via `Form` + `TextFormField.validator`; the Save button is disabled until a rating is set.
 - Saving creates or updates the favorites row and sets the status to "Cooked". If the meal was not in favorites, it is added.
 - A "Delete review" button (edit mode only) with confirmation.
+- In edit mode the existing review is loaded from the database first: a progress indicator while loading, then the prefilled form.
 
 ### 4.6 Favorites
 
@@ -141,7 +154,7 @@ Every screen that loads data shows four distinct states: loading, error with a R
 ### 4.8 Shopping item form
 
 - Fields: name (required, 1–60 characters) and quantity (optional, up to 30 characters, e.g. "2 pcs").
-- One form for create and edit: with an `itemId`, fields are prefilled from the database.
+- One form for create and edit: with an `itemId`, fields are prefilled from the database. While the item loads, the form shows a progress indicator; if the item no longer exists (deleted in another tab), it shows "This item no longer exists" with a Back button instead of an empty form.
 
 ### 4.9 Settings
 
@@ -149,7 +162,7 @@ Every screen that loads data shows four distinct states: loading, error with a R
 - "Meal of the day": a switch. Turning it on asks for notification permission and registers the periodic task; turning it off cancels it.
 - "Wi-Fi only": re-registers the task with the `NetworkType.unmetered` constraint.
 - "Refresh meal of the day now" button: a one-off WorkManager task. Needed for the demo, since the periodic task does not run on command.
-- A "Last updated: date, time" line from the `daily_meals` table — the visible result of the background task.
+- A "Last updated: date, time" line from the `daily_meals` table — the visible result of the background task. Before the first run it reads "Not updated yet".
 - "About": version and data source "Data: TheMealDB".
 
 ## 5. Data source: TheMealDB API
