@@ -406,25 +406,32 @@ Each feature is used in a specific place that can be shown at the defense.
 
 ## 10. Mapping to the core requirements
 
-All 13 items are covered. The requirements PDF does not list items 4 and 5 separately, but the rubric's UI and UX row refers to rows 1–5 and to class 8, so here they are treated as animation and accessibility. The same table (with file paths) goes into the README.
+All 13 items are covered. The requirements PDF does not list items 4 and 5 separately, but the rubric's UI and UX row refers to rows 1–5 and to class 8, so here they are treated as animation and accessibility (this reading is to be confirmed with the instructor). The README must point to the **file** that meets each requirement, so the table below names files, not folders. These file names are fixed now; if a file is renamed during implementation, the README table is updated in the same commit.
 
 | # | Requirement | How it is met | Where in code |
 |---|---|---|---|
-| 1 | 4+ screens: list, detail, form | 9 screens; the review and shopping item forms create and edit data | `lib/ui/*` |
-| 2 | Lazy list / grid with real data | `GridView.builder` for categories and meals, `ListView.builder` for favorites and shopping; data from the API and drift. Images via `cached_network_image` with placeholder and error | `lib/ui/home`, `lib/ui/meal_list`, `lib/core/widgets/meal_image.dart` |
-| 3 | Material 3, custom scheme, light and dark, colors from the theme | `ColorScheme.fromSeed` for both themes, colors only via `context.colors` | `lib/core/theme/app_theme.dart` |
-| 4 | Animation | `Hero`, `AnimatedContainer`, `AnimationController` | `lib/ui/meal_detail`, `lib/ui/shopping` |
-| 5 | Accessibility | `Semantics`, `tooltip`, 48 dp, large font | `lib/core/widgets`, screens |
+| 1 | 4+ screens: list, detail, form | 9 screens; the review and shopping item forms create and edit data | `lib/core/router/app_router.dart` (all 9 routes), `lib/ui/meal_list/meal_list_screen.dart`, `lib/ui/meal_detail/meal_detail_screen.dart`, `lib/ui/shopping/shopping_item_form_screen.dart`, `lib/ui/review/review_form_screen.dart` |
+| 2 | Lazy list / grid with real data | `GridView.builder` for categories and meals, `ListView.builder` for favorites and shopping; data from the API and drift. Images via `cached_network_image` with placeholder and error | `lib/ui/home/home_screen.dart`, `lib/ui/meal_list/meal_list_screen.dart`, `lib/core/widgets/meal_image.dart` |
+| 3 | Material 3, custom scheme, light and dark, colors from the theme | `ColorScheme.fromSeed` for both themes, colors only via `context.colors` | `lib/core/theme/app_theme.dart`, `lib/core/extensions/context_extensions.dart` |
+| 4 | Animation | `Hero`, `AnimatedContainer`, `AnimationController` | `lib/ui/meal_detail/meal_detail_screen.dart`, `lib/ui/meal_detail/favorite_button.dart`, `lib/ui/shopping/shopping_screen.dart` |
+| 5 | Accessibility | `Semantics`, `tooltip`, 48 dp, large font | `lib/core/widgets/meal_image.dart`, `lib/ui/meal_detail/favorite_button.dart`, `lib/ui/review/rating_input.dart` |
 | 6 | Lifecycle: rotation and background | State in providers; `AppLifecycleListener` forwards events to `AppLifecycleNotifier`, which refreshes data on return | `lib/app.dart`, `lib/ui/shell/app_lifecycle_notifier.dart` |
-| 7 | State holder, no logic in UI | A `Notifier` / `AsyncNotifier` per screen | `lib/ui/*/*_notifier.dart` |
-| 8 | Tabs + route with argument + Back button | `StatefulShellRoute`, `/meal/:id`, `PopScope` | `lib/core/router/app_router.dart`, `lib/ui/shell` |
+| 7 | State holder, no logic in UI | A `Notifier` / `AsyncNotifier` per screen | `lib/ui/home/home_notifier.dart`, `lib/ui/meal_list/meal_list_notifier.dart`, `lib/ui/search/search_notifier.dart`, `lib/ui/meal_detail/meal_detail_notifier.dart`, `lib/ui/favorites/favorites_notifier.dart`, `lib/ui/shopping/shopping_notifier.dart`, `lib/ui/settings/settings_notifier.dart` |
+| 8 | Tabs + route with argument + Back button | `StatefulShellRoute`, `/meal/:id`, `PopScope` | `lib/core/router/app_router.dart`, `lib/ui/shell/app_shell.dart` |
 | 9 | Loading / error with retry / empty | `AsyncStateView<T>` on every data screen | `lib/core/widgets/async_state_view.dart` |
-| 10 | REST via a Retrofit-style interface, typed JSON models | `MealApi` (retrofit) + DTOs with `json_serializable` | `lib/data/api` |
-| 11 | Repository + DI | 4 repositories and 2 platform services, all dependencies via providers | `lib/data/repositories`, `lib/di/providers.dart` |
-| 12 | drift (2+ tables, reactive query), key-value, airplane mode | 7 tables, `watch()`, `theme_mode` in `shared_preferences`, offline-first lists | `lib/data/db`, `lib/data/prefs` |
-| 13 | WorkManager + notification or DB write + Android 13+ permission | Meal of the day does both; `POST_NOTIFICATIONS` request | `lib/background` |
+| 10 | REST via a Retrofit-style interface, typed JSON models | `MealApi` (retrofit) + DTOs with `json_serializable` | `lib/data/api/meal_api.dart`, `lib/data/api/dto/meal_dto.dart` |
+| 11 | Repository + DI | 4 repositories and 2 platform services, all dependencies via providers | `lib/data/repositories/meal_repository.dart`, `lib/di/providers.dart` |
+| 12 | drift (2+ tables, reactive query), key-value, airplane mode | 7 tables, `watch()`, `theme_mode` in `shared_preferences`, offline-first lists | `lib/data/db/app_database.dart`, `lib/data/prefs/settings_storage.dart` |
+| 13 | WorkManager + notification or DB write + Android 13+ permission | Meal of the day does both; `POST_NOTIFICATIONS` request | `lib/background/daily_meal_task.dart`, `lib/background/notification_service.dart`, `android/app/src/main/AndroidManifest.xml` |
 
-Other mandatory requirements (sections 12–13): 5+ unit tests and 3+ UI tests; `flutter analyze` with zero issues; layered folder structure; a README with every required part.
+Rows for the other mandatory requirements, also copied into the README:
+
+| Requirement | How it is met | Where |
+|---|---|---|
+| 5+ unit tests, 3+ UI tests | 11 unit tests, 5 widget tests (section 12) | `test/unit/`, `test/widget/` |
+| Static analysis | `flutter analyze` with 0 issues, `flutter_lints` | `analysis_options.yaml` |
+| Structure by layer | `core/`, `domain/`, `data/`, `di/`, `ui/`, `background/` | `lib/` |
+| Git | Shared repository, 15+ meaningful commits (section 13.3) | https://github.com/aishabekbosunova/ForkCast |
 
 ## 11. Extra credit
 
