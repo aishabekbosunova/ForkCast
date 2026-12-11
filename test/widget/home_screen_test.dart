@@ -29,6 +29,13 @@ void main() {
     expect(find.text('Categories'), findsOneWidget);
     expect(find.text('Beef'), findsOneWidget);
     expect(find.text('World cuisines'), findsOneWidget);
+    // The meal-of-the-day card starts once Home shows data, then fills
+    // itself from random.php.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(find.text('Meal of the day'), findsOneWidget);
     await disposeApp(tester);
   });
 

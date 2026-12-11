@@ -8,6 +8,7 @@ mixin _$MealsDaoMixin on DatabaseAccessor<AppDatabase> {
   $AreasTable get areas => attachedDatabase.areas;
   $MealsTable get meals => attachedDatabase.meals;
   $MealIngredientsTable get mealIngredients => attachedDatabase.mealIngredients;
+  $DailyMealsTable get dailyMeals => attachedDatabase.dailyMeals;
   MealsDaoManager get managers => MealsDaoManager(this);
 }
 
@@ -25,4 +26,6 @@ class MealsDaoManager {
         _db.attachedDatabase,
         _db.mealIngredients,
       );
+  $$DailyMealsTableTableManager get dailyMeals =>
+      $$DailyMealsTableTableManager(_db.attachedDatabase, _db.dailyMeals);
 }

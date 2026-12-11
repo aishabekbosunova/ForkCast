@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/models/category.dart';
+import '../../domain/models/daily_meal.dart';
 import '../../domain/models/favorite.dart';
 import '../../domain/models/meal.dart';
 import '../../domain/models/shopping_item.dart';
@@ -19,6 +20,20 @@ extension CategoryRowMapper on CategoryRow {
 extension MealRowMapper on MealRow {
   MealSummary toSummary() =>
       MealSummary(id: id, name: name, thumbUrl: thumbUrl);
+}
+
+extension DailyMealWithMealMapper on DailyMealWithMeal {
+  DailyMeal toDomain() => DailyMeal(
+    day: DateTime.parse(daily.date),
+    meal: Meal(
+      id: meal.id,
+      name: meal.name,
+      thumbUrl: meal.thumbUrl,
+      category: meal.category,
+      area: meal.area,
+    ),
+    fetchedAt: daily.fetchedAt,
+  );
 }
 
 extension MealWithIngredientsMapper on MealWithIngredients {

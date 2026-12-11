@@ -8,6 +8,8 @@ import '../../core/widgets/async_state_view.dart';
 import '../../core/widgets/empty_view.dart';
 import '../../core/widgets/meal_image.dart';
 import '../../domain/models/category.dart';
+import 'daily_meal_card.dart';
+import 'daily_meal_notifier.dart';
 import 'home_notifier.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -50,9 +52,13 @@ class HomeScreen extends ConsumerWidget {
           onAction: notifier.refresh,
         ),
         data: (data) => RefreshIndicator(
-          onRefresh: notifier.refresh,
+          onRefresh: () => Future.wait([
+            notifier.refresh(),
+            ref.read(dailyMealNotifierProvider.notifier).refresh(),
+          ]),
           child: CustomScrollView(
             slivers: [
+              const SliverToBoxAdapter(child: DailyMealCard()),
               if (data.areas.isNotEmpty) ...[
                 const _SectionTitle('World cuisines'),
                 SliverToBoxAdapter(child: _CuisineChips(areas: data.areas)),

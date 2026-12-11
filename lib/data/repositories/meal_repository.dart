@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/error/app_failure.dart';
 import '../../domain/models/category.dart';
+import '../../domain/models/daily_meal.dart';
 import '../../domain/models/meal.dart';
 import '../api/dto/mappers.dart';
 import '../api/meal_api.dart';
@@ -106,6 +107,45 @@ class MealRepository {
     meal.toCompanion(_clock()),
     meal.ingredientCompanions(),
   );
+
+  // --- Meal of the day -----------------------------------------------------
+
+  /// `2026-12-11`: the key of a day in `daily_meals` (local time).
+  static String dayKey(DateTime time) =>
+      '${time.year.toString().padLeft(4, '0')}-'
+      '${time.month.toString().padLeft(2, '0')}-'
+      '${time.day.toString().padLeft(2, '0')}';
+
+  /// Today's meal if there is one, otherwise the most recent day's, so the
+  /// Home card has something to show offline. Null only when the table is
+  /// empty.
+  Stream<DailyMeal?> watchLatestDailyMeal() =>
+      _db.mealsDao.watchLatestDailyMeal().map((row) => row?.toDomain());
+
+  /// Makes sure today has a meal of the day: when today's row is missing,
+  /// fetches `random.php`, stores the full recipe and writes today's row.
+  /// Called by the app (Home) and by the background task; an existing row is
+  /// kept, so the meal does not change in the middle of the day.
+  /// Throws an [AppFailure] when the fetch fails.
+  Future<DailyMeal> refreshDailyMeal() async {
+    final now = _clock();
+    final today = dayKey(now);
+    if (await _db.mealsDao.getDailyMeal(today) == null) {
+      final response = await guardRequest(_api.random);
+      final dto = response.meals?.firstOrNull;
+      if (dto == null) throw const NotFoundFailure();
+      final meal = dto.toDomain();
+      await _saveFullMeal(meal);
+      await _db.mealsDao.upsertDailyMeal(
+        DailyMealsCompanion.insert(
+          date: today,
+          mealId: meal.id,
+          fetchedAt: now,
+        ),
+      );
+    }
+    return (await watchLatestDailyMeal().first)!;
+  }
 
   // --- Search (online only) ------------------------------------------------
 

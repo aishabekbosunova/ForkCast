@@ -11,8 +11,12 @@ typedef MealWithIngredients = ({
   List<MealIngredientRow> ingredients,
 });
 
-/// Queries for the catalogue: categories, cuisines, meals and ingredients.
-@DriftAccessor(tables: [Categories, Areas, Meals, MealIngredients])
+/// A meal-of-the-day row with its meal.
+typedef DailyMealWithMeal = ({DailyMealRow daily, MealRow meal});
+
+/// Queries for the catalogue: categories, cuisines, meals, ingredients and
+/// the meal of the day.
+@DriftAccessor(tables: [Categories, Areas, Meals, MealIngredients, DailyMeals])
 class MealsDao extends DatabaseAccessor<AppDatabase> with _$MealsDaoMixin {
   MealsDao(super.attachedDatabase);
 
@@ -93,4 +97,28 @@ class MealsDao extends DatabaseAccessor<AppDatabase> with _$MealsDaoMixin {
 
   Future<MealRow?> getMeal(String id) =>
       (select(meals)..where((m) => m.id.equals(id))).getSingleOrNull();
+
+  // --- Meal of the day ---------------------------------------------------
+
+  /// The newest row: today's if it exists, otherwise the most recent one
+  /// (ORDER BY date DESC LIMIT 1). Emits again when the background task
+  /// writes a new day.
+  Stream<DailyMealWithMeal?> watchLatestDailyMeal() {
+    final query =
+        select(dailyMeals)
+            .join([innerJoin(meals, meals.id.equalsExp(dailyMeals.mealId))])
+          ..orderBy([OrderingTerm.desc(dailyMeals.date)])
+          ..limit(1);
+    return query.watchSingleOrNull().map(
+      (row) => row == null
+          ? null
+          : (daily: row.readTable(dailyMeals), meal: row.readTable(meals)),
+    );
+  }
+
+  Future<DailyMealRow?> getDailyMeal(String date) =>
+      (select(dailyMeals)..where((d) => d.date.equals(date))).getSingleOrNull();
+
+  Future<void> upsertDailyMeal(DailyMealsCompanion row) =>
+      into(dailyMeals).insertOnConflictUpdate(row);
 }
