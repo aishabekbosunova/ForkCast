@@ -125,12 +125,13 @@ class MealRepository {
   /// Makes sure today has a meal of the day: when today's row is missing,
   /// fetches `random.php`, stores the full recipe and writes today's row.
   /// Called by the app (Home) and by the background task; an existing row is
-  /// kept, so the meal does not change in the middle of the day.
+  /// kept, so the meal does not change in the middle of the day, unless
+  /// [replaceToday] is set (the manual "Refresh meal of the day now").
   /// Throws an [AppFailure] when the fetch fails.
-  Future<DailyMeal> refreshDailyMeal() async {
+  Future<DailyMeal> refreshDailyMeal({bool replaceToday = false}) async {
     final now = _clock();
     final today = dayKey(now);
-    if (await _db.mealsDao.getDailyMeal(today) == null) {
+    if (replaceToday || await _db.mealsDao.getDailyMeal(today) == null) {
       final response = await guardRequest(_api.random);
       final dto = response.meals?.firstOrNull;
       if (dto == null) throw const NotFoundFailure();
