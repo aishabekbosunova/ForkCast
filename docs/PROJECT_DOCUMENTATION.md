@@ -359,7 +359,7 @@ There is one WorkManager task — Meal of the day. It both updates the database 
 
 ## 9. Tech stack
 
-All libraries come from the Flutter track column in the requirements. The only addition is `drift_flutter` for opening the database, which is part of drift itself. Versions are the latest stable ones at the start; `pubspec.lock` is committed so the build is reproducible. After adding all packages on day one, the project is built and run on an emulator so version conflicts surface immediately.
+The core libraries come from the Flutter track column in the requirements. Additions beyond that column, each with a reason: `drift_flutter` (opens the database; part of the drift project), `fake_async` (controls time in the debounce test), `integration_test` (Flutter SDK; navigation test) and `flutter_launcher_icons` (launcher icon for the release build). Toolchain on the development machine: Flutter 3.47.9 (stable), Dart 3.13.7. Package versions are the latest stable ones at the start; `pubspec.lock` is committed so the build is reproducible. After adding all packages on day one, the project is built and run on an emulator so version conflicts surface immediately.
 
 | Purpose | Packages |
 |---|---|
@@ -370,7 +370,7 @@ All libraries come from the Flutter track column in the requirements. The only a
 | Settings | `shared_preferences` |
 | Images | `cached_network_image` |
 | Background work | `workmanager`, `flutter_local_notifications` |
-| Tests | `flutter_test`, `mocktail`, `integration_test` (SDK) |
+| Tests | `flutter_test`, `mocktail`, `integration_test` (SDK); dev: `fake_async` |
 | Analysis | `flutter_lints` |
 | Icon (extra credit) | dev: `flutter_launcher_icons` |
 
@@ -445,25 +445,28 @@ The reserve features are insurance in case the instructor does not give full 2 p
 
 ## 12. Testing
 
-The plan is 8 unit tests and 5 widget tests against a minimum of 5 and 3. The margin covers the case where some test is not counted. `flutter test` must pass in full.
+The plan is 11 unit tests and 5 widget tests against a minimum of 5 and 3. The requirement says unit tests target **state holders and repositories using fakes instead of the real API**, so every unit test below goes through a repository or a notifier; DTO parsing is checked through the repository, not on its own. The margin covers the case where some test is not counted. `flutter test` must pass in full.
 
 **Tools:**
 
 - Repositories are tested with `FakeMealApi` (a hand-written implementation of the interface that answers with data from `test/fixtures`) and an in-memory database `AppDatabase(NativeDatabase.memory())`.
 - Network errors are simulated with `mocktail`: `when(() => api.lookup(any())).thenThrow(DioException(...))`.
-- Notifiers are tested via `ProviderContainer(overrides: [...])`, widgets via `ProviderScope(overrides: [...])` with fake repositories.
+- Notifiers are tested via `ProviderContainer(overrides: [...])`, widgets via `ProviderScope(overrides: [...])` with fake repositories. `NotificationService`, `BackgroundScheduler` and `clockProvider` are replaced with fakes, so no test touches a plugin or the real clock.
 - `cached_network_image` does not hit the network in widget tests: the image is wrapped in `MealImage`, which is replaced with a stub in tests.
 
 **Unit tests (`test/unit/`):**
 
-1. `MealDto.fromJson` collects ingredients from fields 1–20 and skips empty and `null` ones.
-2. A `{"meals": null}` response becomes an empty list, not an error.
+1. `MealRepository.refreshMeal` (fake API answering with the `lookup.php` fixture) stores the ingredients from fields 1–20 in `meal_ingredients`, skipping empty and `null` ones.
+2. `MealRepository.searchByName` turns a `{"meals": null}` response into an empty list, not an error.
 3. `MealRepository.refreshCategory` saves meals to the database, and `watchCategory` emits them.
-4. Upserting a summary row does not wipe saved instructions.
-5. A `DioException` with a timeout or connection error becomes `NetworkFailure`.
+4. `MealRepository`: upserting a summary row does not wipe saved instructions.
+5. `MealRepository`: a `DioException` with a timeout or connection error becomes `NetworkFailure`.
 6. `ShoppingRepository.addMissing` adds only unchecked ingredients and does not duplicate them on a second tap.
-7. `SearchNotifier`: fast typing "c" → "ch" → "chi" sends a single API request (`fakeAsync` from `package:fake_async`, or waiting with `Future.delayed` in the test).
+7. `SearchNotifier`: fast typing "c" → "ch" → "chi" sends a single API request (`fakeAsync` from `package:fake_async`).
 8. `SettingsNotifier` saves the theme and reads it back (fake `SettingsStorage`).
+9. `MealListNotifier`: empty database + failed refresh → error state; empty database + successful empty refresh → empty state (rules in section 4).
+10. `MealRepository.watchLatestDailyMeal` returns the most recent `daily_meals` row when there is none for today.
+11. `AppLifecycleNotifier`: resuming after 31 minutes calls the Home refresh, resuming after 5 minutes does not (fake clock).
 
 **Widget tests (`test/widget/`):**
 
