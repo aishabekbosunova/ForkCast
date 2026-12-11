@@ -36,7 +36,7 @@ The guiding rule: the project includes only what the rubric requires and what on
 - Shopping list with a form to add and edit items.
 - Settings: theme, meal of the day on/off, Wi-Fi only mode, manual run of the background task.
 - A WorkManager task that fetches the meal of the day, saves it to the database and shows a notification.
-- Home, recipes, favorites and shopping list work in airplane mode.
+- Home (meal of the day, cuisines, categories), meal lists, every recipe opened at least once, favorites and the shopping list work in airplane mode. Search is the only online-only feature: offline it shows an error with Retry.
 
 **Out of scope (and why):**
 
@@ -81,8 +81,8 @@ Every screen that loads data shows four distinct states: loading, error with a R
 
 ### 4.1 Home
 
-- Meal of the day card: large photo, name, category and cuisine. Data is read from the `daily_meals` table, which the background task fills. If there is no entry for today, the repository fetches a random meal itself.
-- World cuisines: a horizontal `ListView.builder` of chips (Italian, Japanese, Mexican...). Tapping one opens the meals of that cuisine.
+- Meal of the day card: large photo, name, category and cuisine. Data is read from the `daily_meals` table, which the background task fills. If there is no entry for today, the repository fetches a random meal itself and writes it to `daily_meals`. If that fetch fails (no network), the card shows the **most recent** `daily_meals` row with the label "From {date}" instead of an error. The card shows an error with Retry only when `daily_meals` is completely empty and the network is unavailable.
+- World cuisines: a horizontal `ListView.builder` of chips (Italian, Japanese, Mexican...), read from the `areas` table via `watch()`; a refresh fetches `list.php?a=list` and upserts into it. Tapping one opens the meals of that cuisine.
 - Categories: a two-column `GridView.builder` with photo and name. Tapping one opens the meals of that category.
 - Pull-to-refresh (`RefreshIndicator`) reloads data from the API.
 - Offline: data from the database is shown with a SnackBar "No connection — showing saved data". The error screen appears only when the database is empty and the network is unavailable.
@@ -100,7 +100,8 @@ Every screen that loads data shows four distinct states: loading, error with a R
 - "By name": the request is sent 400 ms after the last keystroke (debounce). While the user types, the previous results stay on screen with a thin `LinearProgressIndicator` on top. Responses to outdated queries are ignored.
 - "By ingredient": a list of ingredients with images and a filter field. After choosing an ingredient, meals that contain it are shown.
 - States: empty field — hint "Enter a meal name"; nothing found — "Nothing found for "X""; network error — message and Retry.
-- Search results are also saved to the `meals` table, so a recipe opened once is available offline.
+- Search is online-only by design (the API is the only place to search the full catalogue). Offline it shows the network error with Retry; this is part of the demo (section 15, step 8).
+- Search results are also saved to the `meals` table, so a recipe opened from the results is available offline.
 
 ### 4.4 Recipe `/meal/:id`
 
@@ -258,13 +259,14 @@ Each `ui/<screen>/` folder holds the screen file and its state holder file. Scre
 
 ## 7. Data model
 
-The drift database has 6 tables (the minimum is 2). The theme setting and the background task flags live in `shared_preferences`.
+The drift database has 7 tables (the minimum is 2). The theme setting and the background task flags live in `shared_preferences`.
 
 ### 7.1 drift tables
 
 | Table | Key fields | Purpose |
 |---|---|---|
 | `categories` | `name` (PK), `thumbUrl`, `description`, `updatedAt` | Category cache for Home and airplane mode |
+| `areas` | `name` (PK), `updatedAt` | Cuisine list for Home and airplane mode |
 | `meals` | `id` (PK), `name`, `thumbUrl`, `category?`, `area?`, `instructions?`, `detailsLoaded`, `updatedAt` | Meal cache. Summary rows from `filter.php` are completed with full data from `lookup.php` |
 | `meal_ingredients` | `mealId` (FK → meals), `position`, `name`, `measure`; PK (`mealId`, `position`) | Recipe ingredients, one-to-many |
 | `favorites` | `mealId` (PK, FK → meals), `addedAt`, `status` (`wantToTry` / `cooked`), `rating?`, `note?`, `cookedOn?` | Favorites and reviews |
@@ -280,9 +282,9 @@ The drift database has 6 tables (the minimum is 2). The theme setting and the ba
 - favorites list with meal data (JOIN `favorites` + `meals`);
 - shopping list (LEFT JOIN `shopping_items` + `meals` for the group name);
 - number of unbought items for the badge;
-- meals of a category / cuisine, categories;
+- meals of a category / cuisine, categories, areas (cuisines);
 - a recipe by id with ingredients and an "in favorites" flag;
-- today's meal of the day.
+- the latest meal of the day (`ORDER BY date DESC LIMIT 1`): today's row if it exists, otherwise the most recent one.
 
 **Migrations.** Schema v1 has all tables except `daily_meals` and no `rating`, `note`, `cookedOn` fields in `favorites`. Schema v2 adds the `daily_meals` table and the review fields. This matches the order of work: the review form and the background task come after lectures 22–24. Before changing the schema, v1 is saved with `dart run drift_dev make-migrations`; the migration is written in `onUpgrade` with `stepByStep` and checked with a generated test. Important: v1 must be saved before the first table change, otherwise the migration test has nothing to compare against.
 
@@ -403,7 +405,7 @@ All 13 items are covered. The requirements PDF does not list items 4 and 5 separ
 | 9 | Loading / error with retry / empty | `AsyncStateView<T>` on every data screen | `lib/core/widgets/async_state_view.dart` |
 | 10 | REST via a Retrofit-style interface, typed JSON models | `MealApi` (retrofit) + DTOs with `json_serializable` | `lib/data/api` |
 | 11 | Repository + DI | 4 repositories, all dependencies via providers | `lib/data/repositories`, `lib/di/providers.dart` |
-| 12 | drift (2+ tables, reactive query), key-value, airplane mode | 6 tables, `watch()`, `theme_mode` in `shared_preferences`, offline-first lists | `lib/data/db`, `lib/data/prefs` |
+| 12 | drift (2+ tables, reactive query), key-value, airplane mode | 7 tables, `watch()`, `theme_mode` in `shared_preferences`, offline-first lists | `lib/data/db`, `lib/data/prefs` |
 | 13 | WorkManager + notification or DB write + Android 13+ permission | Meal of the day does both; `POST_NOTIFICATIONS` request | `lib/background` |
 
 Other mandatory requirements (sections 12–13): 5+ unit tests and 3+ UI tests; `flutter analyze` with zero issues; layered folder structure; a README with every required part.
@@ -414,7 +416,7 @@ Maximum +10 (up to +2 per feature). The plan is 5 features, three of which are a
 
 | Feature | Status | How Forkcast does it |
 |---|---|---|
-| Offline-first sync | Planned | The UI reads lists only from drift; a refresh fetches from the API and upserts (sections 4 and 7) |
+| Offline-first sync | Planned | Every list and detail screen (Home, meal lists, recipe, favorites, shopping) reads only from drift; a refresh fetches from the API and upserts (sections 4 and 7). Search is the one deliberate exception and is described as online-only, so the claim is not overstated |
 | Search with debounce | Planned | 400 ms; previous results stay on screen, outdated responses are ignored (section 4.3) |
 | Periodic background work with constraints + cancel from settings | Planned | Every 24 hours, network constraint (any or Wi-Fi only), cancelled with a switch (section 8) |
 | Database migration with a test | Planned | v1 → v2: `daily_meals` table and review fields; test on drift schemas (section 7) |
