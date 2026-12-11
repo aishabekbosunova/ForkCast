@@ -113,4 +113,23 @@ void main() {
     );
     expect(await repository.watchMealsOf('area', 'Canadian').first, isNotEmpty);
   });
+
+  test('ingredients() maps the ingredient list to typed options', () async {
+    final options = await repository.ingredients();
+    expect(options, hasLength(20));
+    expect(options.first.name, 'Chicken');
+    expect(options.first.smallImageUrl, endsWith('/chicken-small.png'));
+  });
+
+  test(
+    'searchByIngredient sends the API name and stores the results',
+    () async {
+      final meals = await repository.searchByIngredient('chicken breast');
+
+      expect(api.calls, contains('filterByIngredient:chicken_breast'));
+      expect(meals, isNotEmpty);
+      // Stored, so a recipe opened from the results has at least its summary.
+      expect(await db.mealsDao.getMeal(meals.first.id), isNotNull);
+    },
+  );
 }

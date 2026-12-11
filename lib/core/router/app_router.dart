@@ -44,9 +44,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: Routes.home,
     routes: [
       // Four bottom tabs; each keeps its own stack (indexedStack).
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
+        navigatorContainerBuilder: (context, navigationShell, children) =>
+            BranchStack(
+              currentIndex: navigationShell.currentIndex,
+              children: children,
+            ),
         branches: [
           StatefulShellBranch(
             routes: [

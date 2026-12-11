@@ -36,13 +36,23 @@ class AsyncStateView<T> extends StatelessWidget {
         (empty != null && (isEmpty?.call(value) ?? false))
             ? empty!
             : data(value),
-      AsyncError(:final error) => ErrorView(
-        failure: error is AppFailure ? error : UnknownFailure(error),
+      AsyncError(:final error, :final stackTrace) => ErrorView(
+        failure: error is AppFailure ? error : _unexpected(error, stackTrace),
         onRetry: onRetry,
       ),
       AsyncLoading() => const Center(
         child: CircularProgressIndicator(semanticsLabel: 'Loading'),
       ),
     };
+  }
+
+  /// An error that is not an [AppFailure] is a bug: log it in debug builds,
+  /// show the generic message to the user.
+  static UnknownFailure _unexpected(Object error, StackTrace stackTrace) {
+    assert(() {
+      debugPrint('Unexpected error: $error\n$stackTrace');
+      return true;
+    }());
+    return UnknownFailure(error);
   }
 }

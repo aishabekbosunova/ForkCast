@@ -21,7 +21,8 @@ class MealImage extends ConsumerWidget {
 
   final String? url;
 
-  /// For screen readers, e.g. "Photo of Teriyaki Chicken".
+  /// For screen readers, e.g. "Photo of Teriyaki Chicken". Empty for a
+  /// decorative image whose text is right next to it: screen readers skip it.
   final String semanticLabel;
   final BoxFit fit;
   final double? width;
@@ -47,6 +48,7 @@ class MealImage extends ConsumerWidget {
             _Placeholder(width: width, height: height, broken: true),
       );
     }
+    if (semanticLabel.isEmpty) return ExcludeSemantics(child: child);
     return Semantics(
       label: semanticLabel,
       image: true,

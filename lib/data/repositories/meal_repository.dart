@@ -32,7 +32,7 @@ class MealRepository {
     final response = await guardRequest(_api.categories);
     final now = _clock();
     await _db.mealsDao.upsertCategories([
-      for (final dto in response.categories ?? const [])
+      for (final dto in [...?response.categories])
         CategoriesCompanion.insert(
           name: dto.name,
           thumbUrl: Value(dto.thumbUrl),
@@ -50,7 +50,7 @@ class MealRepository {
     final response = await guardRequest(() => _api.areas());
     final now = _clock();
     await _db.mealsDao.upsertAreas([
-      for (final dto in response.areas ?? const [])
+      for (final dto in [...?response.areas])
         AreasCompanion.insert(name: dto.name, updatedAt: now),
     ]);
   }
@@ -123,7 +123,7 @@ class MealRepository {
 
   Future<List<IngredientOption>> ingredients() async {
     final response = await guardRequest(() => _api.ingredients());
-    return [for (final dto in response.ingredients ?? const []) dto.toDomain()];
+    return [...?response.ingredients?.map((dto) => dto.toDomain())];
   }
 
   /// Meals that contain one ingredient (summary only, stored for offline).

@@ -74,3 +74,32 @@ class AppShell extends ConsumerWidget {
     );
   }
 }
+
+/// Keeps every tab's navigator alive (like `StatefulShellRoute.indexedStack`)
+/// and switches off heroes and animations in the hidden tabs. Without
+/// HeroMode, the same meal card visible in two tabs (say Home and Search)
+/// would give two heroes with one tag when a recipe opens.
+class BranchStack extends StatelessWidget {
+  const BranchStack({
+    super.key,
+    required this.currentIndex,
+    required this.children,
+  });
+
+  final int currentIndex;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return IndexedStack(
+      index: currentIndex,
+      children: [
+        for (final (index, child) in children.indexed)
+          HeroMode(
+            enabled: index == currentIndex,
+            child: TickerMode(enabled: index == currentIndex, child: child),
+          ),
+      ],
+    );
+  }
+}

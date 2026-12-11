@@ -16,3 +16,5 @@ linter:
     prefer_final_locals: true
     always_declare_return_types: true
     avoid_print: true
+    # Catches calls on a value that is silently dynamic (a real bug once).
+    avoid_dynamic_calls: true
