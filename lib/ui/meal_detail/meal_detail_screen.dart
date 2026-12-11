@@ -82,8 +82,10 @@ class _RecipeView extends StatelessWidget {
           expandedHeight: 300,
           // Round translucent backgrounds keep the buttons visible on any
           // photo.
+          // 4 dp around it leaves the full 48 x 48 dp tap target in the
+          // 56 dp leading slot.
           leading: Padding(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(4),
             child: BackButton(style: _onPhotoStyle(context)),
           ),
           actions: [
@@ -92,7 +94,7 @@ class _RecipeView extends StatelessWidget {
               onPressed: notifier.toggleFavorite,
               style: _onPhotoStyle(context),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
           ],
           flexibleSpace: FlexibleSpaceBar(
             background: Hero(

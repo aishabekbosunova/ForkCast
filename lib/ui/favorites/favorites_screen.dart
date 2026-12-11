@@ -75,11 +75,13 @@ class _FilterChips extends StatelessWidget {
       ('Want to try', FavoriteStatus.wantToTry),
       ('Cooked', FavoriteStatus.cooked),
     ];
+    // 56 dp high with 4 dp above and below: each chip keeps its full
+    // 48 dp tap target.
     return SizedBox(
       height: 56,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         children: [
           for (final (label, value) in options)
             Padding(

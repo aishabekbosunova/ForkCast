@@ -91,10 +91,13 @@ class _Content extends StatelessWidget {
                       color: context.colors.primary,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: context.textStyles.labelLarge?.copyWith(
-                        color: context.colors.primary,
+                    // Wraps instead of overflowing at large font sizes.
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: context.textStyles.labelLarge?.copyWith(
+                          color: context.colors.primary,
+                        ),
                       ),
                     ),
                   ],
