@@ -87,17 +87,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.shopping,
                 builder: (context, state) => const ShoppingScreen(),
                 routes: [
+                  // Siblings, not nested: Back from editing an item must
+                  // return to the list, not to an empty "New item" form.
                   GoRoute(
                     path: 'edit',
                     builder: (context, state) => const ShoppingItemFormScreen(),
-                    routes: [
-                      GoRoute(
-                        path: ':itemId',
-                        builder: (context, state) => ShoppingItemFormScreen(
-                          itemId: int.tryParse(state.pathParameters['itemId']!),
-                        ),
-                      ),
-                    ],
+                  ),
+                  GoRoute(
+                    path: 'edit/:itemId',
+                    builder: (context, state) => ShoppingItemFormScreen(
+                      itemId: int.tryParse(state.pathParameters['itemId']!),
+                    ),
                   ),
                 ],
               ),
