@@ -41,13 +41,17 @@ class FakeMealApi implements MealApi {
   @override
   Future<MealSummariesResponse> filterByCategory(String category) => _answer(
     'filterByCategory:$category',
-    () => MealSummariesResponse.fromJson(fixture('filter_category_beef')),
+    () => MealSummariesResponse.fromJson(
+      fixture(category == 'Beef' ? 'filter_category_beef' : 'search_nothing'),
+    ),
   );
 
   @override
   Future<MealSummariesResponse> filterByArea(String area) => _answer(
     'filterByArea:$area',
-    () => MealSummariesResponse.fromJson(fixture('filter_area_canadian')),
+    () => MealSummariesResponse.fromJson(
+      fixture(area == 'Canadian' ? 'filter_area_canadian' : 'search_nothing'),
+    ),
   );
 
   @override
