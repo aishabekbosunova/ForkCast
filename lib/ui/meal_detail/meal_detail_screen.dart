@@ -221,21 +221,28 @@ class _IngredientRow extends StatelessWidget {
       color: checked
           ? context.colors.secondaryContainer
           : context.colors.surface,
-      child: CheckboxListTile(
-        value: checked,
-        onChanged: (_) => onChanged(),
-        secondary: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: MealImage(
-            url: option.smallImageUrl,
-            width: 44,
-            height: 44,
-            fit: BoxFit.contain,
-            semanticLabel: 'Picture of ${ingredient.name}',
+      // Its own transparent Material, so the tap ripple is drawn above the
+      // animated background instead of under it.
+      child: Material(
+        type: MaterialType.transparency,
+        child: CheckboxListTile(
+          value: checked,
+          onChanged: (_) => onChanged(),
+          secondary: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: MealImage(
+              url: option.smallImageUrl,
+              width: 44,
+              height: 44,
+              fit: BoxFit.contain,
+              semanticLabel: 'Picture of ${ingredient.name}',
+            ),
           ),
+          title: Text(ingredient.name),
+          subtitle: ingredient.measure.isEmpty
+              ? null
+              : Text(ingredient.measure),
         ),
-        title: Text(ingredient.name),
-        subtitle: ingredient.measure.isEmpty ? null : Text(ingredient.measure),
       ),
     );
   }

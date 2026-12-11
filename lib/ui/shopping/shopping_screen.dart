@@ -171,25 +171,30 @@ class _ItemTile extends StatelessWidget {
         color: item.isChecked
             ? context.colors.surfaceContainerHighest
             : context.colors.surface,
-        child: CheckboxListTile(
-          controlAffinity: ListTileControlAffinity.leading,
-          value: item.isChecked,
-          onChanged: (checked) =>
-              notifier.setChecked(item.id, checked ?? false),
-          title: Text(
-            item.name,
-            style: item.isChecked
-                ? TextStyle(
-                    decoration: TextDecoration.lineThrough,
-                    color: muted,
-                  )
-                : null,
-          ),
-          subtitle: item.measure == null ? null : Text(item.measure!),
-          secondary: IconButton(
-            tooltip: 'Edit ${item.name}',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => context.go(Routes.editShoppingItem(item.id)),
+        // Its own transparent Material, so the tap ripple is drawn above
+        // the animated background instead of under it.
+        child: Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            controlAffinity: ListTileControlAffinity.leading,
+            value: item.isChecked,
+            onChanged: (checked) =>
+                notifier.setChecked(item.id, checked ?? false),
+            title: Text(
+              item.name,
+              style: item.isChecked
+                  ? TextStyle(
+                      decoration: TextDecoration.lineThrough,
+                      color: muted,
+                    )
+                  : null,
+            ),
+            subtitle: item.measure == null ? null : Text(item.measure!),
+            secondary: IconButton(
+              tooltip: 'Edit ${item.name}',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => context.go(Routes.editShoppingItem(item.id)),
+            ),
           ),
         ),
       ),
