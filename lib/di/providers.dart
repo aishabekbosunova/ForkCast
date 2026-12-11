@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../background/background_scheduler.dart';
+import '../background/notification_service.dart';
 import '../data/api/meal_api.dart';
 import '../data/db/app_database.dart';
 import '../data/prefs/settings_storage.dart';
@@ -61,4 +63,13 @@ final shoppingRepositoryProvider = Provider<ShoppingRepository>(
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepository(ref.watch(settingsStorageProvider)),
+);
+
+/// Initialised in main() before runApp (with the tap handler).
+final notificationServiceProvider = Provider<NotificationService>(
+  (ref) => createNotificationService(),
+);
+
+final backgroundSchedulerProvider = Provider<BackgroundScheduler>(
+  (ref) => createBackgroundScheduler(),
 );

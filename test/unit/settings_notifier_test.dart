@@ -5,6 +5,7 @@ import 'package:forkcast/di/providers.dart';
 import 'package:forkcast/domain/models/app_settings.dart';
 import 'package:forkcast/ui/settings/settings_notifier.dart';
 
+import '../fakes/fake_background.dart';
 import '../fakes/fake_settings_storage.dart';
 
 void main() {
@@ -52,5 +53,49 @@ void main() {
       (await SettingsRepository(storage).load()).themeMode,
       AppThemeMode.system,
     );
+  });
+
+  group('meal of the day switch', () {
+    late FakeBackgroundScheduler scheduler;
+    late FakeNotificationService notifications;
+    late FakeSettingsStorage storage;
+    late ProviderContainer container;
+
+    setUp(() {
+      scheduler = FakeBackgroundScheduler();
+      notifications = FakeNotificationService(granted: false);
+      storage = FakeSettingsStorage();
+      container = ProviderContainer(
+        overrides: [
+          settingsStorageProvider.overrideWithValue(storage),
+          backgroundSchedulerProvider.overrideWithValue(scheduler),
+          notificationServiceProvider.overrideWithValue(notifications),
+        ],
+      );
+      addTearDown(container.dispose);
+    });
+
+    SettingsNotifier notifier() =>
+        container.read(settingsNotifierProvider.notifier);
+
+    test('on: asks for permission and schedules even if declined; '
+        'Wi-Fi re-registers; off cancels', () async {
+      await notifier().setDailyMealEnabled(true);
+      expect(scheduler.calls, ['schedule(wifiOnly: false)']);
+      expect(container.read(notificationPermissionProvider).value, isFalse);
+      expect(storage.values[SettingsRepository.dailyMealEnabledKey], isTrue);
+
+      await notifier().setWifiOnly(true);
+      expect(scheduler.calls.last, 'reschedule(wifiOnly: true)');
+
+      await notifier().setDailyMealEnabled(false);
+      expect(scheduler.calls.last, 'cancel');
+    });
+
+    test('Wi-Fi only while the task is off only saves the choice', () async {
+      await notifier().setWifiOnly(true);
+      expect(scheduler.calls, isEmpty);
+      expect(storage.values[SettingsRepository.wifiOnlyKey], isTrue);
+    });
   });
 }
