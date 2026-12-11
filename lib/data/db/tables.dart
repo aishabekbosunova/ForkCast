@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/models/favorite.dart';
 
-// Schema v1. The data classes get a `Row` suffix so they never clash with the
+// Schema v2 (v1 + daily_meals + review fields). The data classes get a `Row` suffix so they never clash with the
 // domain models (Category, Meal, ...); repositories map rows to models.
 
 /// Category cache for Home and airplane mode.
@@ -58,13 +58,21 @@ class MealIngredients extends Table {
   Set<Column> get primaryKey => {mealId, position};
 }
 
-/// Saved meals. Schema v2 adds the review fields.
+/// Saved meals and their reviews. The review columns came in schema v2.
 @DataClassName('FavoriteRow')
 class Favorites extends Table {
   TextColumn get mealId =>
       text().references(Meals, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get addedAt => dateTime()();
   TextColumn get status => textEnum<FavoriteStatus>()();
+
+  /// 1..5; null while there is no review.
+  // The CHECK refers to the column itself (drift's documented pattern).
+  IntColumn get rating =>
+      // ignore: recursive_getters
+      integer().nullable().check(rating.isBetweenValues(1, 5))();
+  TextColumn get note => text().withLength(max: 500).nullable()();
+  DateTimeColumn get cookedOn => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {mealId};
@@ -80,4 +88,18 @@ class ShoppingItems extends Table {
       text().nullable().references(Meals, #id, onDelete: KeyAction.setNull)();
   BoolColumn get isChecked => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
+}
+
+/// Meal of the day history (schema v2). Written by the background task, or
+/// by the app itself when today's row is missing.
+@DataClassName('DailyMealRow')
+class DailyMeals extends Table {
+  /// `YYYY-MM-DD` in local time.
+  TextColumn get date => text().withLength(min: 10, max: 10)();
+  TextColumn get mealId =>
+      text().references(Meals, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {date};
 }

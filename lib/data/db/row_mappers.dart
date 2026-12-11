@@ -40,6 +40,9 @@ extension FavoriteWithMealMapper on FavoriteWithMeal {
     meal: meal.toSummary(),
     addedAt: favorite.addedAt,
     status: favorite.status,
+    rating: favorite.rating,
+    note: favorite.note,
+    cookedOn: favorite.cookedOn,
   );
 }
 
