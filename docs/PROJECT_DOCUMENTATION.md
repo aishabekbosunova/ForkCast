@@ -1,6 +1,8 @@
 # Forkcast — Project Documentation
 
-Android Development final project · Flutter track · Nov 28, 2026
+Android Development final project · Flutter track · Nov 28, 2026 (revised Dec 11, 2026)
+
+Repository: https://github.com/aishabekbosunova/ForkCast
 
 ## 1. Overview
 
@@ -19,7 +21,7 @@ Meal data comes from the public TheMealDB REST API. Favorites, reviews and the s
 
 **Track:** Flutter (Dart). Reasons: it is the stack used for the course labs and code reviews, and the stack the developer has commercial experience in.
 
-**Platform:** Android only, minimum Android 7.0 (API 24). Background tasks and notifications are set up and tested on Android only.
+**Platform:** Android only, application id `com.forkcast.app`, minimum Android 7.0 (API 24). Background tasks and notifications are set up and tested on Android only.
 
 **Demo date:** 14 Dec 2026.
 
@@ -396,7 +398,7 @@ Each feature is used in a specific place that can be shown at the defense.
 - `StatelessWidget` — cards, empty states, `ErrorView`. `StatefulWidget` — forms, the search field, the "♥" button, the root widget with `AppLifecycleListener`.
 - `initState` / `dispose`: `TextEditingController`, `AnimationController`, `AppLifecycleListener`.
 - Animation: `Hero` (photo from card to recipe, tag `meal-image-{id}`), `AnimatedContainer` (ingredient and shopping rows), `AnimationController` + `ScaleTransition` (the "Add to favorites" heart).
-- Accessibility: `Semantics(label: 'Photo of {name}', image: true)` on photos; `tooltip` on every `IconButton`; the heart's semantic label switches between "Add to favorites" and "Remove from favorites"; the star rating reads as "Rating 4 of 5"; tap targets at least 48 dp; the UI is checked with a large font size in Android settings.
+- Accessibility: `Semantics(label: 'Photo of {name}', image: true)` on photos; `tooltip` on every `IconButton`; the heart's semantic label switches between "Add to favorites" and "Remove from favorites"; the star rating reads as "Rating 4 of 5"; tap targets at least 48 dp; the UI is checked with a large font on the emulator (`adb shell settings put system font_scale 1.3`, then back to `1.0`).
 
 ### 9.3 Theme
 
@@ -506,25 +508,34 @@ Required sections:
 5. API — TheMealDB, base URL, list of endpoints, a note about the test key.
 6. Requirements table — the table from section 10 with exact file paths, plus rows for tests and extra credit.
 
-Also: an architecture diagram, how to run the tests, how to run the background task manually, known limitations (section 2).
+Also: an architecture diagram, how to run the tests, how to run the background task manually, known limitations (section 2), and the Git note from section 13.3.
+
+Screenshots are taken from the Pixel 7 emulator with `adb exec-out screencap -p`, once in light and once in dark theme.
+
+### 13.3 Git and repository
+
+- Repository: https://github.com/aishabekbosunova/ForkCast. The owner adds the instructor as a collaborator (GitHub → Settings → Collaborators) — this is the one step that must be done by hand in the GitHub web interface.
+- At least 15 meaningful commits by the demo. One commit = one finished step that builds and passes `flutter analyze` and `flutter test` (for example "Add drift schema v1", "Add review form with validation"). No empty commits, no commits split up only to raise the count.
+- **Known deviation:** the requirement asks for commits spread over at least 2 weeks. The repository was created on 11 Dec, so the history covers 11–14 Dec. Commit dates are never rewritten or backdated; the README states the real time span openly.
+- No secrets in Git: `.gitignore` contains `key.properties`, `*.jks`, `*.keystore` and `local.properties`. The only API key in the code is TheMealDB's public test key `1` (section 5).
+- `pubspec.lock` and generated `*.g.dart` files are committed so a fresh clone builds.
 
 ## 14. Work plan until the 14 Dec demo
 
-There are 17 days, from 28 Nov to 14 Dec. The order follows the lectures: drift and background work are covered in classes 22–24, the last of which (Advanced WorkManager) is on 3 Dec.
+The original plan started on 28 Nov; the work actually starts on 11 Dec, so the plan is compressed into 4 days. All lectures (classes 22–24, the last on 3 Dec) are already done, so nothing waits for course material. The toolchain is already installed and checked on the development machine: Flutter 3.47.9, Android SDK 35–37, a Pixel 7 emulator with Android 15 (API 35), and the JDK `keytool` for signing.
 
-Each phase ends with an app that builds and green `flutter analyze` and `flutter test`.
+Each step ends with an app that builds, green `flutter analyze` and `flutter test`, and a commit pushed to GitHub.
 
-- **Skeleton (28–30 Nov):** project, packages, theme, router with tabs, API fixtures, DTOs and parsing tests.
-- **Data layer and Home (1–4 Dec):** `MealApi`, drift v1, `MealRepository` with offline-first, Home, meal list, recipe. Schema v1 is saved with `make-migrations`.
-- **Screens, forms, search (4–7 Dec):** favorites, shopping list and item form, search by name and by ingredient.
-- **Schema v2 and review (7–9 Dec):** migration with a test, review form, Settings with theme.
-- **Background task (8–10 Dec):** WorkManager, notifications, opening a recipe from a notification, `AppLifecycleListener`.
-- **Tests, APK, README (10–12 Dec):** remaining widget tests, icon and signed build, screenshots, README. Reserve extra-credit features only if everything else is done.
-- **Rehearsal (13 Dec):** checklist from section 15, video recording, rehearsing the answers.
+- **11 Dec — documentation and skeleton:** revised documentation; `flutter create`, all packages, first build on the emulator; theme, router with 4 tabs, API fixtures, DTOs, `MealApi`.
+- **12 Dec — data and main screens:** drift schema v1 saved with `make-migrations` before any change; repositories with offline-first; Home, meal list, recipe, favorites, shopping list and item form, search; unit tests for the repositories written alongside.
+- **13 Dec — v2, background work, quality:** schema v2 with the migration test; review form; Settings; WorkManager task, notifications, opening a recipe from a notification, `AppLifecycleNotifier`; widget tests; launcher icon and signed release APK; light and dark screenshots; README.
+- **14 Dec, before the demo:** checklist from section 15 on the latest commit; the developer rehearses the answers.
+
+If time runs short, cuts are made in this order: the reserve extra-credit features (navigation test, adaptive layout) are not started; then the release build. Core requirements, tests and the README are never cut.
 
 ## 15. Demo script and defense prep
 
-The demo follows the rubric: each step shows a specific criterion. Length is about 7 minutes. It runs on a Pixel emulator with Android 13+, where the app has already been launched and has filled its cache.
+The demo follows the rubric: each step shows a specific criterion. Length is about 7 minutes. It runs on the Pixel 7 emulator with Android 15 (API 35, so the Android 13+ permission prompt is shown), where the app has already been launched and has filled its cache.
 
 | Step | What to show | Criterion |
 |---|---|---|
@@ -543,12 +554,11 @@ The demo follows the rubric: each step shows a specific criterion. Length is abo
 
 - A clean install from a fresh clone of the repository builds and runs
 - The app was opened online and filled its cache (Home, 2–3 categories, 2–3 recipes)
-- Notification permission is reset to show the system prompt
+- Notification permission is reset to show the system prompt (`adb shell pm revoke com.forkcast.app android.permission.POST_NOTIFICATIONS`)
 - Airplane mode checked end to end
 - `flutter test` and `flutter analyze` are green on the latest commit
 - Release APK built and installed as a backup
 - README with screenshots pushed to the repository
-- A video of the demo recorded in case of network or emulator problems
 
 **"Why X?" questions and short answers:**
 
@@ -566,17 +576,18 @@ The demo follows the rubric: each step shows a specific criterion. Length is abo
 
 ## 16. Risks and mitigations
 
-The main risk is time, not technology: a late start leaves no room for tests and the README.
+The main risk is time, not technology: work starts on 11 Dec, three days before the demo. The cut order in section 14 decides what goes first.
 
 | Risk | What we do |
 |---|---|
 | Package or generator version conflicts | All packages are added on day one and the project is built right away; Riverpod without a generator; `pubspec.lock` committed |
 | Build fails because of `flutter_local_notifications` | Desugaring and Gradle settings per the package README, on day one |
-| API unavailable during the demo | Cache filled in advance; airplane mode is part of the demo anyway; a recorded video exists |
+| API unavailable during the demo | Cache filled in advance; airplane mode is part of the demo anyway; the README screenshots show the online screens |
 | The periodic task does not run on command | The demo uses a one-off task via the Settings button |
-| The background task is killed by vendor battery saving | Demo on a Pixel emulator, not on a phone with an aggressive vendor skin |
+| The background task is killed by vendor battery saving | Demo on the Pixel 7 emulator, not on a phone with an aggressive vendor skin |
 | The database is used by the app and the background task at once | `shareAcrossIsolates: true` in `drift_flutter` |
 | The background task reads stale settings | `SharedPreferencesAsync` without an in-memory cache |
 | No migration test because schema v1 was not saved | `make-migrations` right after v1 is finished, before any table change |
 | API field names differ from what is expected | On day one, save real responses to `test/fixtures` and write DTOs from them |
-| Lack of time hurts tests and the README | Tests are written alongside the code; reserve extra-credit features are dropped first |
+| Lack of time hurts tests and the README | Tests are written alongside the code; reserve extra-credit features are dropped first (section 14) |
+| Git history shorter than 2 weeks | Stated openly in the README; commits stay real and meaningful (section 13.3) |
