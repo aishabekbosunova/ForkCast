@@ -20,6 +20,41 @@ class FavoritesRepository {
   Stream<bool> watchIsFavorite(String mealId) =>
       _db.favoritesDao.watchOne(mealId).map((row) => row != null);
 
+  /// Saved or not, and reviewed or not ("Leave" vs "Edit review").
+  Stream<FavoriteState> watchState(String mealId) => _db.favoritesDao
+      .watchOne(mealId)
+      .map((row) => (isFavorite: row != null, hasReview: row?.rating != null));
+
+  /// The saved review of a meal; null when there is none.
+  Future<Review?> getReview(String mealId) async {
+    final row = await _db.favoritesDao.getOne(mealId);
+    final rating = row?.rating;
+    if (row == null || rating == null) return null;
+    return Review(
+      rating: rating,
+      cookedOn: row.cookedOn ?? row.addedAt,
+      note: row.note,
+    );
+  }
+
+  Future<void> saveReview(String mealId, Review review) {
+    final note = review.note?.trim();
+    return _db.favoritesDao.saveReview(
+      mealId,
+      rating: review.rating,
+      cookedOn: DateTime(
+        review.cookedOn.year,
+        review.cookedOn.month,
+        review.cookedOn.day,
+      ),
+      note: (note == null || note.isEmpty) ? null : note,
+      now: _clock(),
+    );
+  }
+
+  Future<void> deleteReview(String mealId) =>
+      _db.favoritesDao.deleteReview(mealId);
+
   Future<void> add(String mealId) => _db.favoritesDao.add(mealId, _clock());
 
   /// Removes a favorite and returns how to put it back.

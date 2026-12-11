@@ -31,6 +31,7 @@ class MealDetailScreen extends ConsumerWidget {
           meal: meal,
           have: state.have,
           isFavorite: state.isFavorite,
+          hasReview: state.hasReview,
           notifier: notifier,
         ),
       ),
@@ -45,12 +46,14 @@ class _RecipeView extends StatelessWidget {
     required this.meal,
     required this.have,
     required this.isFavorite,
+    required this.hasReview,
     required this.notifier,
   });
 
   final Meal meal;
   final Set<String> have;
   final bool isFavorite;
+  final bool hasReview;
   final MealDetailNotifier notifier;
 
   Future<void> _addMissing(BuildContext context) async {
@@ -167,8 +170,10 @@ class _RecipeView extends StatelessWidget {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () => context.push(Routes.review(meal.id)),
-                icon: const Icon(Icons.rate_review_outlined),
-                label: const Text('Leave a review'),
+                icon: Icon(
+                  hasReview ? Icons.edit_note : Icons.rate_review_outlined,
+                ),
+                label: Text(hasReview ? 'Edit review' : 'Leave a review'),
               ),
               const SizedBox(height: 24),
               Semantics(

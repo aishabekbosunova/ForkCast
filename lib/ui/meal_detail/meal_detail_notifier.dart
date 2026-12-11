@@ -13,6 +13,7 @@ class MealDetailState {
     required this.meal,
     this.have = const {},
     this.isFavorite = false,
+    this.hasReview = false,
   });
 
   final OfflineFirstState<Meal> meal;
@@ -21,15 +22,18 @@ class MealDetailState {
   /// widget, so the ticks survive rotation.
   final Set<String> have;
   final bool isFavorite;
+  final bool hasReview;
 
   MealDetailState copyWith({
     OfflineFirstState<Meal>? meal,
     Set<String>? have,
     bool? isFavorite,
+    bool? hasReview,
   }) => MealDetailState(
     meal: meal ?? this.meal,
     have: have ?? this.have,
     isFavorite: isFavorite ?? this.isFavorite,
+    hasReview: hasReview ?? this.hasReview,
   );
 }
 
@@ -62,9 +66,12 @@ class MealDetailNotifier extends Notifier<MealDetailState> {
       }),
       ref
           .watch(favoritesRepositoryProvider)
-          .watchIsFavorite(mealId)
+          .watchState(mealId)
           .listen(
-            (isFavorite) => state = state.copyWith(isFavorite: isFavorite),
+            (favorite) => state = state.copyWith(
+              isFavorite: favorite.isFavorite,
+              hasReview: favorite.hasReview,
+            ),
           ),
     ];
     ref.onDispose(() {

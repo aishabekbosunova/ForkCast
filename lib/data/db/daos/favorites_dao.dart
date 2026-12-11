@@ -49,4 +49,42 @@ class FavoritesDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> remove(String mealId) =>
       (delete(favorites)..where((f) => f.mealId.equals(mealId))).go();
+
+  /// Saves a review. Creates the favorite if the meal was not saved yet;
+  /// either way its status becomes Cooked.
+  Future<void> saveReview(
+    String mealId, {
+    required int rating,
+    required DateTime cookedOn,
+    required String? note,
+    required DateTime now,
+  }) => into(favorites).insert(
+    FavoritesCompanion.insert(
+      mealId: mealId,
+      addedAt: now,
+      status: FavoriteStatus.cooked,
+      rating: Value(rating),
+      note: Value(note),
+      cookedOn: Value(cookedOn),
+    ),
+    onConflict: DoUpdate(
+      (_) => FavoritesCompanion(
+        status: const Value(FavoriteStatus.cooked),
+        rating: Value(rating),
+        note: Value(note),
+        cookedOn: Value(cookedOn),
+      ),
+    ),
+  );
+
+  /// Removes the review; the meal stays in favorites as "Want to try".
+  Future<void> deleteReview(String mealId) =>
+      (update(favorites)..where((f) => f.mealId.equals(mealId))).write(
+        const FavoritesCompanion(
+          status: Value(FavoriteStatus.wantToTry),
+          rating: Value(null),
+          note: Value(null),
+          cookedOn: Value(null),
+        ),
+      );
 }
