@@ -113,6 +113,8 @@ class _FavoriteTile extends StatelessWidget {
         SnackBar(
           content: Text('Removed ${favorite.meal.name}'),
           action: SnackBarAction(label: 'Undo', onPressed: undo),
+          // Undo is offered for the usual 4 seconds, then the bar closes.
+          persist: false,
         ),
       );
   }

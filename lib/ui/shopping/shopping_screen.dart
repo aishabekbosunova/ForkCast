@@ -144,6 +144,8 @@ class _ItemTile extends StatelessWidget {
         SnackBar(
           content: Text('Deleted ${item.name}'),
           action: SnackBarAction(label: 'Undo', onPressed: undo),
+          // Undo is offered for the usual 4 seconds, then the bar closes.
+          persist: false,
         ),
       );
   }

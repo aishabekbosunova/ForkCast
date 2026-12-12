@@ -7,11 +7,15 @@ extension ThemeContext on BuildContext {
 
   TextTheme get textStyles => Theme.of(this).textTheme;
 
-  /// Shows a SnackBar, replacing the current one.
+  /// Shows a SnackBar, replacing the current one. It always closes by
+  /// itself: since Flutter 3.29 a SnackBar with an action stays until it is
+  /// dismissed unless `persist: false` is set.
   void showSnack(String message, {SnackBarAction? action}) {
     ScaffoldMessenger.of(this)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), action: action));
+      ..showSnackBar(
+        SnackBar(content: Text(message), action: action, persist: false),
+      );
   }
 }
 
