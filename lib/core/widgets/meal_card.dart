@@ -8,16 +8,31 @@ import 'meal_image.dart';
 /// flies from the grid into the recipe screen.
 String mealHeroTag(String mealId) => 'meal-image-$mealId';
 
-/// Grid card with a photo and the meal name.
+/// Grid card with a photo and the meal name. [selected] outlines the card
+/// whose recipe is open next to the list on a wide screen.
 class MealCard extends StatelessWidget {
-  const MealCard({super.key, required this.meal, required this.onTap});
+  const MealCard({
+    super.key,
+    required this.meal,
+    required this.onTap,
+    this.selected = false,
+  });
 
   final MealSummary meal;
   final VoidCallback onTap;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final card = Card(
+      color: selected ? context.colors.primaryContainer : null,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: context.colors.primary, width: 3),
+            )
+          : null,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -45,6 +60,7 @@ class MealCard extends StatelessWidget {
         ),
       ),
     );
+    return Semantics(selected: selected, child: card);
   }
 }
 

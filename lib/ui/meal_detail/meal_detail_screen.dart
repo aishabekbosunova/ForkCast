@@ -12,10 +12,19 @@ import 'favorite_button.dart';
 import 'meal_detail_notifier.dart';
 
 /// The recipe: `/meal/:id`.
+///
+/// With [embedded] it is the right-hand pane of a wide meal list (list and
+/// recipe side by side): there is no Back button, because the list stays on
+/// screen, and the photo header is lower.
 class MealDetailScreen extends ConsumerWidget {
-  const MealDetailScreen({super.key, required this.mealId});
+  const MealDetailScreen({
+    super.key,
+    required this.mealId,
+    this.embedded = false,
+  });
 
   final String mealId;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,10 +42,12 @@ class MealDetailScreen extends ConsumerWidget {
           isFavorite: state.isFavorite,
           hasReview: state.hasReview,
           notifier: notifier,
+          embedded: embedded,
         ),
       ),
-      // Loading and error states still need a way back.
-      appBar: state.meal.view.hasValue ? null : AppBar(),
+      // Loading and error states still need a way back (not in a pane,
+      // where the list stays next to it).
+      appBar: embedded || state.meal.view.hasValue ? null : AppBar(),
     );
   }
 }
@@ -48,6 +59,7 @@ class _RecipeView extends StatelessWidget {
     required this.isFavorite,
     required this.hasReview,
     required this.notifier,
+    required this.embedded,
   });
 
   final Meal meal;
@@ -55,6 +67,7 @@ class _RecipeView extends StatelessWidget {
   final bool isFavorite;
   final bool hasReview;
   final MealDetailNotifier notifier;
+  final bool embedded;
 
   Future<void> _addMissing(BuildContext context) async {
     final added = await notifier.addMissingToShoppingList();
@@ -73,21 +86,31 @@ class _RecipeView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: _build);
+
+  Widget _build(BuildContext context, BoxConstraints constraints) {
     final missing = meal.ingredients.length - have.length;
     return CustomScrollView(
       slivers: [
         SliverAppBar(
           pinned: true,
-          expandedHeight: 300,
+          // A pane can be short (a phone in landscape): there the photo takes
+          // at most 40% of its height, so the recipe itself stays in view.
+          expandedHeight: embedded
+              ? (constraints.maxHeight * 0.4).clamp(120.0, 220.0)
+              : 300,
+          // In a pane there is nothing to go back to: the list is beside it.
+          automaticallyImplyLeading: !embedded,
           // Round translucent backgrounds keep the buttons visible on any
           // photo.
           // 4 dp around it leaves the full 48 x 48 dp tap target in the
           // 56 dp leading slot.
-          leading: Padding(
-            padding: const EdgeInsets.all(4),
-            child: BackButton(style: _onPhotoStyle(context)),
-          ),
+          leading: embedded
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: BackButton(style: _onPhotoStyle(context)),
+                ),
           actions: [
             FavoriteButton(
               isFavorite: isFavorite,

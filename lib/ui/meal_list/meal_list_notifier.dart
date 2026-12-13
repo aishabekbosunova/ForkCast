@@ -64,3 +64,22 @@ final mealListNotifierProvider = NotifierProvider.autoDispose
       OfflineFirstState<List<MealSummary>>,
       MealListArgs
     >(MealListNotifier.new);
+
+/// The meal chosen on a wide screen, where the list and the recipe are shown
+/// side by side. Null until the user taps a card. Kept in a state holder, so
+/// the choice survives rotation and the screen only renders it.
+class MealListSelectionNotifier extends Notifier<String?> {
+  MealListSelectionNotifier(this.args);
+
+  final MealListArgs args;
+
+  @override
+  String? build() => null;
+
+  void select(String mealId) => state = mealId;
+}
+
+final mealListSelectionProvider = NotifierProvider.autoDispose
+    .family<MealListSelectionNotifier, String?, MealListArgs>(
+      MealListSelectionNotifier.new,
+    );
