@@ -42,7 +42,11 @@ class FakeMealApi implements MealApi {
   Future<MealSummariesResponse> filterByCategory(String category) => _answer(
     'filterByCategory:$category',
     () => MealSummariesResponse.fromJson(
-      fixture(category == 'Beef' ? 'filter_category_beef' : 'search_nothing'),
+      fixture(switch (category) {
+        'Beef' => 'filter_category_beef',
+        'Chicken' => 'filter_category_chicken',
+        _ => 'search_nothing',
+      }),
     ),
   );
 
