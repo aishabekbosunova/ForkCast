@@ -31,6 +31,8 @@ Taken on the Pixel 7 emulator (Android 15).
 
 - **Home:** meal of the day, world cuisines, categories; pull to refresh.
 - **Meal lists** for a category or cuisine, and **search** by name (400 ms debounce) or by one ingredient.
+- **Adaptive layout:** on screens wider than 600 dp (a phone in landscape, a tablet) a meal list
+  and the chosen recipe are shown side by side.
 - **Recipe:** photo, ingredients with "I have it" checkboxes, instructions, favorite button,
   "Add missing to shopping list".
 - **Favorites** with "Want to try" / "Cooked" filters, swipe to remove with Undo.
@@ -152,7 +154,7 @@ lib/
 
 | Requirement | How it is met | Where |
 |---|---|---|
-| 5+ unit tests, 3+ UI tests | 37 unit tests, 26 widget test runs, 2 database migration tests | `test/unit/`, `test/widget/`, `test/drift/` |
+| 5+ unit tests, 3+ UI tests | 37 unit tests, 28 widget test runs (one of them a navigation test through four screens), 2 database migration tests, 1 integration test on a device | `test/unit/`, `test/widget/`, `test/drift/`, `integration_test/` |
 | Static analysis | `flutter analyze`: no issues (`flutter_lints` + `avoid_dynamic_calls`) | `analysis_options.yaml` |
 | Structure by layer | `core/`, `domain/`, `data/`, `di/`, `ui/`, `background/` | `lib/` |
 | Git | Real commit history (see the note below) | this repository |
@@ -166,6 +168,8 @@ lib/
 | Periodic background work with constraints (network / Wi-Fi only), cancelled from Settings | `lib/background/background_scheduler.dart`, `lib/ui/settings/settings_notifier.dart` |
 | Database migration v1 → v2 with a test | `lib/data/db/app_database.dart`, `test/drift/app_database/migration_test.dart` |
 | Signed release build with app icon | `android/app/build.gradle.kts`, `assets/icon/` |
+| Adaptive layout: list and recipe side by side on screens wider than 600 dp | `lib/ui/meal_list/meal_list_screen.dart`, `test/widget/adaptive_layout_test.dart` |
+| Navigation test through four screens (Home → category → recipe → Shopping), also run as an integration test on a device | `test/widget/navigation_test.dart`, `test/flows/shopping_flow.dart`, `integration_test/app_flow_test.dart` |
 
 ## Tests
 
@@ -174,15 +178,24 @@ flutter analyze
 flutter test
 ```
 
-Tests run on fakes only: a fixture-based `FakeMealApi` (`test/fixtures/` holds real API
+The tests in `test/` run on fakes only: a fixture-based `FakeMealApi` (`test/fixtures/` holds real API
 responses), an in-memory drift database, a fixed clock and fake notification and scheduler
 services. No test touches the network or a plugin.
 
 - `test/unit/`: repositories and state holders (offline-first rules, debounce, settings,
   meal of the day, background task, lifecycle refresh, notification taps).
 - `test/widget/`: Home loading and error with Retry, recipe, favorites empty state, review and
-  shopping forms, and accessibility guidelines on six screens in both themes.
+  shopping forms, accessibility guidelines on six screens in both themes, the adaptive layout
+  (side by side in landscape, a separate recipe screen in portrait), and a navigation test
+  through the whole app: Home → category → recipe → "Add missing" → Shopping, then Back.
 - `test/drift/`: the generated schema migration test plus a data-integrity check.
+
+The same navigation flow also runs as an integration test on a device or emulator, against the
+real API (the database is kept in memory, so the data saved on the device is not touched):
+
+```bash
+flutter test integration_test
+```
 
 ## Running the background task by hand
 
